@@ -15,6 +15,7 @@ data/
 .env
 .env.*
 !.env.example
+fly.toml
 .gstack/
 
 *.zip

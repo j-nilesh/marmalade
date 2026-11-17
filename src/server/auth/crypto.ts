@@ -10,7 +10,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const KEY_LEN = 64;
-const LEGACY_DEFAULT_SECRET = 'sprout-local-key-encryption-secret-2026';
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString('hex');
@@ -46,7 +45,6 @@ export function generateCsrfToken(): string {
  * Priority:
  * 1. Explicit environment variable: SESSION_SECRET or APP_KEY
  * 2. Persistent file: data/.encryption_secret (auto-generated 32-byte random hex on first boot)
- * 3. In-memory / legacy fallback
  */
 function getPersistentSecret(): string {
   if (process.env.SESSION_SECRET?.trim()) {
@@ -54,6 +52,9 @@ function getPersistentSecret(): string {
   }
   if (process.env.APP_KEY?.trim()) {
     return process.env.APP_KEY.trim();
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SESSION_SECRET or APP_KEY must be set in production.');
   }
 
   try {
@@ -76,9 +77,11 @@ function getPersistentSecret(): string {
     const generated = randomBytes(32).toString('hex');
     fs.writeFileSync(secretPath, generated, { mode: 0o600 });
     return generated;
-  } catch {
-    // If directory is read-only or in-memory, fall back safely
-    return LEGACY_DEFAULT_SECRET;
+  } catch (error) {
+    throw new Error(
+      'SESSION_SECRET or APP_KEY must be set, and the data directory must be writable so an encryption secret can be stored.',
+      { cause: error },
+    );
   }
 }
 
@@ -112,9 +115,7 @@ export function encryptApiKey(plainKey: string): string {
 }
 
 /**
- * Decrypts an API key from storage.
- * Gracefully tries the instance key first, then falls back to the legacy key
- * so existing installations never lose their keys.
+ * Decrypts an API key from storage using the persistent instance secret.
  */
 export function decryptApiKey(storedKey: string): string {
   const trimmed = (storedKey || '').trim();
@@ -131,27 +132,17 @@ export function decryptApiKey(storedKey: string): string {
   const tag = Buffer.from(tagHex, 'hex');
   const cipherBuffer = Buffer.from(cipherHex, 'hex');
 
-  // Candidate keys: instance secret key, then legacy default
-  const candidateKeys = [deriveKey(getPersistentSecret())];
-  const legacyKey = deriveKey(LEGACY_DEFAULT_SECRET);
-  if (!candidateKeys[0].equals(legacyKey)) {
-    candidateKeys.push(legacyKey);
+  try {
+    const key = deriveKey(getPersistentSecret());
+    const decipher = createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([
+      decipher.update(cipherBuffer),
+      decipher.final(),
+    ]);
+    return decrypted.toString('utf8');
+  } catch {
+    console.error('Failed to decrypt stored API key.');
+    return '';
   }
-
-  for (const key of candidateKeys) {
-    try {
-      const decipher = createDecipheriv('aes-256-gcm', key, iv);
-      decipher.setAuthTag(tag);
-      const decrypted = Buffer.concat([
-        decipher.update(cipherBuffer),
-        decipher.final(),
-      ]);
-      return decrypted.toString('utf8');
-    } catch {
-      // Try next candidate key
-    }
-  }
-
-  console.error('Failed to decrypt stored API key with any available key.');
-  return '';
 }

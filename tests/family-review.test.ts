@@ -145,6 +145,47 @@ describe('Family AI Review — 21 Review Items Verification Suite', () => {
       expect(decryptApiKey(legacyKey)).toBe(legacyKey);
     });
 
+    it('throws in production when SESSION_SECRET or APP_KEY is missing', () => {
+      const origEnv = process.env.NODE_ENV;
+      const origSecret = process.env.SESSION_SECRET;
+      const origAppKey = process.env.APP_KEY;
+      try {
+        process.env.NODE_ENV = 'production';
+        delete process.env.SESSION_SECRET;
+        delete process.env.APP_KEY;
+
+        expect(() => encryptApiKey('sk-test')).toThrow('SESSION_SECRET or APP_KEY must be set in production.');
+      } finally {
+        process.env.NODE_ENV = origEnv;
+        if (origSecret !== undefined) process.env.SESSION_SECRET = origSecret;
+        if (origAppKey !== undefined) process.env.APP_KEY = origAppKey;
+      }
+    });
+
+    it('throws if data directory is unwritable and env secrets are unset', () => {
+      const origSecret = process.env.SESSION_SECRET;
+      const origAppKey = process.env.APP_KEY;
+      const origDbPath = process.env.MARMALADE_DB_PATH;
+      try {
+        delete process.env.SESSION_SECRET;
+        delete process.env.APP_KEY;
+        process.env.MARMALADE_DB_PATH = '/nonexistent-readonly-root/sub/marmalade.db';
+
+        expect(() => encryptApiKey('sk-test')).toThrow(
+          'SESSION_SECRET or APP_KEY must be set, and the data directory must be writable so an encryption secret can be stored.',
+        );
+      } finally {
+        if (origSecret !== undefined) process.env.SESSION_SECRET = origSecret;
+        if (origAppKey !== undefined) process.env.APP_KEY = origAppKey;
+        if (origDbPath !== undefined) process.env.MARMALADE_DB_PATH = origDbPath;
+        else delete process.env.MARMALADE_DB_PATH;
+      }
+    });
+
+    it('returns empty string when attempting to decrypt invalid or corrupted ciphertext', () => {
+      expect(decryptApiKey('enc:v1:00112233445566778899aabb:00112233445566778899aabbccddeeff:123456')).toBe('');
+    });
+
     it('rate-limits brute-force login attempts per IP and username', () => {
       const limiter = new LoginRateLimiter();
       const ip = '192.168.1.100';

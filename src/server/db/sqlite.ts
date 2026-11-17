@@ -70,7 +70,14 @@ export function resolveDefaultDbPath(dataDir: string = './data'): string {
     process.env.SPROUT_DB_PATH ||
     process.env.DB_PATH ||
     process.env.DATABASE_PATH;
-  if (envPath) return envPath;
+  if (envPath) {
+    const dir = dirname(envPath);
+    const legacySprout = join(dir, 'sprout.db');
+    if (!existsSync(envPath) && existsSync(legacySprout)) {
+      return legacySprout;
+    }
+    return envPath;
+  }
 
   const defaultMarmalade = join(dataDir, 'marmalade.db');
   const legacySprout = join(dataDir, 'sprout.db');
