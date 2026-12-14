@@ -83,6 +83,7 @@ Five rooms, each with a job and a natural end.
 | Policy | Guarantee |
 | :--- | :--- |
 | **Time budgets and cooldowns.** | Daily minutes and breaks you choose. |
+| **Quiet Hours.** | Pause the Treehouse for bedtime or school in your family’s time zone. |
 | **Spend caps.** | A monthly cost limit on cloud models. |
 | **Safety alerts, not transcripts.** | You see a category and a time, never the words. |
 | **Help comes first.** | Crisis messages show helplines right away (US/Canada 988, UK 111 / 0800 1111, India 14416 / 1098, International findahelpline.com), and parent alerts are held back for any disclosure of abuse or unsafe contact. |
@@ -264,9 +265,14 @@ graph TD
 git clone https://github.com/j-nilesh/marmalade.git
 cd marmalade
 
+# New installations only. Keep this secret across upgrades and restores.
+(umask 077 && set -C && printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
+
 # 2. Launch the sanctuary container
 docker compose up -d
 ```
+
+For existing installations, [preserve your encryption secret before upgrading](SELF_HOSTING.md#upgrading-an-existing-installation).
 
 Open **`http://localhost:4120`** in your browser.
 
@@ -279,11 +285,12 @@ Open **`http://localhost:4120`** in your browser.
 <details>
 <summary><strong>Run from source with Node.js</strong></summary>
 
-Prerequisites: Node.js 20+
+Prerequisites: Node.js 22
 
 ```bash
 git clone https://github.com/j-nilesh/marmalade.git
 cd marmalade
+nvm use  # if using nvm
 npm ci
 npm run build
 npm start
@@ -293,7 +300,7 @@ npm start
 <details>
 <summary><strong>One-click private cloud hosting</strong></summary>
 
-- **Fly.io**: Copy [`fly.example.toml`](fly.example.toml) to `fly.toml` and run `fly launch`.
+- **Fly.io**: Follow the [Fly setup steps](SELF_HOSTING.md) to configure persistent storage and secrets.
 - **Render**: Connect your repo using [`render.yaml`](render.yaml) with persistent disks.
 - Full guide: See [SELF_HOSTING.md](SELF_HOSTING.md).
 </details>

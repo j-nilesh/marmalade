@@ -1,3 +1,4 @@
+import { validateQuietHours } from '../policy/quietHours.js';
 import Database from 'better-sqlite3';
 import { mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -304,6 +305,9 @@ export class MarmaladeDatabase {
     // Safe column migrations for policy_config (Item 0: instance name, Item 1 & 3: provider compliance & PII filter)
     const policyCols = this.raw.prepare('PRAGMA table_info(policy_config)').all() as Array<{ name: string }>;
     const policyColNames = new Set(policyCols.map((c) => c.name));
+    if (!policyColNames.has('quiet_hours')) {
+      this.raw.exec("ALTER TABLE policy_config ADD COLUMN quiet_hours TEXT NOT NULL DEFAULT '[]'");
+    }
     if (!policyColNames.has('instance_display_name')) {
       this.raw.exec("ALTER TABLE policy_config ADD COLUMN instance_display_name TEXT NOT NULL DEFAULT ''");
     }
@@ -651,6 +655,7 @@ export class MarmaladeDatabase {
 
     return {
       timezone: String(row.timezone),
+      quietHours: JSON.parse(String(row.quiet_hours)),
       instanceDisplayName: String(row.instance_display_name || ''),
       childAge:
         row.child_age !== undefined && row.child_age !== null
@@ -693,6 +698,7 @@ export class MarmaladeDatabase {
   public updatePolicyConfig(
     patch: Partial<{
       timezone: string;
+      quietHours: PolicyConfig['quietHours'];
       instanceDisplayName: string;
       childAge: number;
       piiFilterEnabled: boolean;
@@ -734,6 +740,7 @@ export class MarmaladeDatabase {
     };
 
     const next: PolicyConfig = {
+      quietHours: patch.quietHours === undefined ? current.quietHours : validateQuietHours(patch.quietHours),
       timezone,
       instanceDisplayName:
         patch.instanceDisplayName !== undefined
@@ -817,7 +824,7 @@ export class MarmaladeDatabase {
     this.raw
       .prepare(
         `UPDATE policy_config SET
-          timezone = ?,
+          timezone = ?, quiet_hours = ?,
           global_daily_minutes = ?,
           max_continuous_session_minutes = ?,
           session_cooldown_minutes = ?,
@@ -843,7 +850,7 @@ export class MarmaladeDatabase {
          WHERE id = 1`
       )
       .run(
-        next.timezone,
+        next.timezone, JSON.stringify(next.quietHours),
         next.globalDailyMinutes,
         next.maxContinuousSessionMinutes,
         next.sessionCooldownMinutes,

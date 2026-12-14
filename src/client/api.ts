@@ -46,6 +46,9 @@ export async function api<T = any>(
     }
 
     const data = await response.json().catch(() => null);
+    if (data?.quota?.quietHours?.active) {
+      window.dispatchEvent(new Event('marmalade-quiet-hours'));
+    }
     if (!response.ok) {
       if (response.status === 401) {
         window.dispatchEvent(new Event('marmalade-session-expired'));

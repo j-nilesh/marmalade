@@ -4,8 +4,8 @@ authors:
   - family-names: "Jahagirdar"
     given-names: "Nilesh"
 title: "Marmalade"
-version: 1.2.0
-date-released: 2026-11-11
+version: 1.2.3
+date-released: 2026-12-14
 license: MIT
 repository-code: "https://github.com/j-nilesh/marmalade"
 url: "https://github.com/j-nilesh/marmalade"

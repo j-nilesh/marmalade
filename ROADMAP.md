@@ -25,12 +25,16 @@
 
 ---
 
+## v1.2.3: Quiet Hours and maintenance (Shipped)
+
+- Production secret setup and backup restoration fixes.
+- Quiet Hours with server enforcement, family time zones, overnight schedules and a sleeping Treehouse screen. Covers [#4](https://github.com/j-nilesh/marmalade/issues/4).
+
 ## v1.3: Boundaries and safety (Next)
 
-1. **Quiet Hours (Blackout Windows)**: Time-of-day windows when the child workspace sleeps (e.g. school hours 8:30am–3:00pm, or after bedtime 9:00pm–7:00am). Enforced strictly server-side in the family's configured timezone, complementing daily allowances and continuous cooldowns. *(Status: Planned)*
-2. **Anti-Personification Guard**: An output-side filter, outside the model, that detects, blocks, or rewrites replies where the AI claims to be human, sentient, the child's real friend, or offers emotional or romantic intimacy. Marmalade the cat remains a playful, imaginative character that clearly says she is an AI helper. Includes an adversarial test suite of personification prompts. Inspired by the open-source [Kitegate](https://github.com/peter-manton/kitegate) project (Apache-2.0, with attribution). *(Status: Planned)*
-3. **Out-of-Band Safety Alerts**: For critical safety categories (`self_harm`, `abuse_unsafe_contact`), notify parents immediately via email (using the parent's own SMTP credentials) or webhook. The payload contains category, timestamp, and mode only—**strictly zero transcript text**. Off by default, parent-configured, with no central Marmalade relay service (preserving the zero-telemetry promise). The domestic abuse-disclosure suppression rule applies to these out-of-band alerts as well. *(Status: Planned)*
-4. **Research Domain Allowlists**: Optional parent setting to prefer or restrict Field Guide results to chosen educational and scientific sources (e.g. Wikipedia, Britannica, Khan Academy, NASA, `.edu`, `.gov`). Ships with a curated default list that parents can inspect, modify, or disable. *(Status: Planned)*
+1. **Anti-Personification Guard**: An output-side filter, outside the model, that detects, blocks, or rewrites replies where the AI claims to be human, sentient, the child's real friend, or offers emotional or romantic intimacy. Marmalade the cat remains a playful, imaginative character that clearly says she is an AI helper. Includes an adversarial test suite of personification prompts. Inspired by the open-source [Kitegate](https://github.com/peter-manton/kitegate) project (Apache-2.0, with attribution). *(Status: Planned)*
+2. **Out-of-Band Safety Alerts**: For critical safety categories (`self_harm`, `abuse_unsafe_contact`), notify parents immediately via email (using the parent's own SMTP credentials) or webhook. The payload contains category, timestamp, and mode only—**strictly zero transcript text**. Off by default, parent-configured, with no central Marmalade relay service (preserving the zero-telemetry promise). The domestic abuse-disclosure suppression rule applies to these out-of-band alerts as well. *(Status: Planned)*
+3. **Research Domain Allowlists**: Optional parent setting to prefer or restrict Field Guide results to chosen educational and scientific sources (e.g. Wikipedia, Britannica, Khan Academy, NASA, `.edu`, `.gov`). Ships with a curated default list that parents can inspect, modify, or disable. *(Status: Planned)*
 
 ---
 
@@ -65,9 +69,8 @@ Looking to contribute to Marmalade? Here are starter issues for new contributors
 
 1. **New Trivia Pack** ([#2](https://github.com/j-nilesh/marmalade/issues/2)): Add a curated 10-question trivia pack on oceans, space exploration, or ancient history in `src/server/activities/engine.ts`.
 2. **Translated Crisis Helplines** ([#3](https://github.com/j-nilesh/marmalade/issues/3)): Add regional youth crisis and support helplines for an additional country or language in `src/shared/safety.ts`.
-3. **Quiet Hours UI Stub** ([#4](https://github.com/j-nilesh/marmalade/issues/4)): Build a parent settings interface component for bedtime/school blackout schedules.
-4. **Documentation & Self-Hosting Guide** ([#5](https://github.com/j-nilesh/marmalade/issues/5)): Improve or clarify setup documentation for unRAID, TrueNAS, or Synology NAS deployments in `SELF_HOSTING.md`.
-5. **Raspberry Pi 5 Test Report** ([#6](https://github.com/j-nilesh/marmalade/issues/6)): Test and document performance benchmarks running Marmalade with local Ollama (`llama3.2:1b` or `llama3.2:3b`) on Raspberry Pi 5.
+3. **Documentation & Self-Hosting Guide** ([#5](https://github.com/j-nilesh/marmalade/issues/5)): Improve or clarify setup documentation for unRAID, TrueNAS, or Synology NAS deployments in `SELF_HOSTING.md`.
+4. **Raspberry Pi 5 Test Report** ([#6](https://github.com/j-nilesh/marmalade/issues/6)): Test and document performance benchmarks running Marmalade with local Ollama (`llama3.2:1b` or `llama3.2:3b`) on Raspberry Pi 5.
 
 Track all beginner-friendly tasks under the [`good first issue`](https://github.com/j-nilesh/marmalade/labels/good%20first%20issue) label.
 

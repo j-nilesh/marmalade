@@ -20,7 +20,7 @@ Every contribution must align with our primary principle:
 ## Local Development Setup
 
 Prerequisites:
-- **Node.js 20+**
+- **Node.js 22**
 - **npm**
 
 ```bash

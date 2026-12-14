@@ -14,7 +14,7 @@ import { AskActivity } from './AskActivity';
 import { ResearchActivity } from './ResearchActivity';
 import { SchoolworkActivity } from './SchoolworkActivity';
 import { PlayActivity } from './PlayActivity';
-import { GingerCat } from './Cat';
+import { GingerCat, CatArt } from './Cat';
 import {
   LineIcons,
   ChestIcon,
@@ -77,15 +77,66 @@ export const ROOMS: Record<
 const MODES: ActivityMode[] = ['ask', 'research', 'schoolwork', 'play'];
 const WARN_SECONDS = 5 * 60;
 
-export function ChildWorkspace({
-  user,
-  initial,
-  onSignOut,
-}: {
+type WorkspaceProps = {
   user: UserPublic;
   initial: { quota: QuotaStatusSummary; policy: PolicyConfig };
   onSignOut: () => Promise<void>;
-}) {
+};
+
+export function ChildWorkspace(props: WorkspaceProps) {
+  const { quota } = props.initial;
+  const [clock, setClock] = useState({ ...quota.quietHours, timezone: quota.timezone });
+  useEffect(() => {
+    let timer: number;
+    let sequence = 0;
+    async function check() {
+      const request = ++sequence;
+      window.clearTimeout(timer);
+      let delay = 30_000;
+      try {
+        const status = await api<typeof clock & { nowMs: number }>('/quiet-hours');
+        if (request !== sequence) return;
+        setClock(status);
+        if (status.changesAtMs !== null) {
+          delay = Math.min(delay, status.changesAtMs - status.nowMs);
+        }
+      } catch {
+        // Keep the last known state and retry after a connection failure.
+      }
+      if (request === sequence) timer = window.setTimeout(check, delay);
+    }
+    void check();
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('marmalade-quiet-hours', check);
+    return () => {
+      sequence++;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('marmalade-quiet-hours', check);
+    };
+  }, []);
+
+  if (!clock.active) return <OpenWorkspace {...props} />;
+  const reopening = clock.changesAtMs && new Date(clock.changesAtMs).toLocaleString([], {
+    timeZone: clock.timezone, weekday: 'long', hour: 'numeric', minute: '2-digit',
+    timeZoneName: 'short',
+  });
+  return (
+    <main id="main-content" className="quiet-night th-modern">
+      <section className="surface">
+        <div className="cat cat-curl"><CatArt /></div>
+        <h1>The Treehouse is sleeping</h1>
+        <p role="status">{reopening
+          ? <>Quiet Hours end on <strong>{reopening}</strong>.</>
+          : 'Ask a parent when the Treehouse will open again.'}</p>
+        <p>Your saved treasures are safe.</p>
+        <button className="primary" onClick={props.onSignOut}>Sign out</button>
+      </section>
+    </main>
+  );
+}
+
+function OpenWorkspace({ user, initial, onSignOut }: WorkspaceProps) {
   const storageKey = `marmalade-workspace-${user.id}`;
   const legacyStorageKey = `sprout-workspace-${user.id}`;
   const [view, setView] = useState<View>('home'),

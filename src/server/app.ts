@@ -320,6 +320,16 @@ export function createMarmaladeApp(
     const session = c.get('session');
     const path = c.req.path;
     activityEngine.purgeExpiredSessions(now());
+    // Keep sign-in, sign-out and the schedule clock available during quiet hours.
+    if (session?.user.role === 'child' &&
+        !['/api/bootstrap', '/api/auth/login', '/api/auth/logout', '/api/quota',
+          '/api/quota/heartbeat', '/api/quiet-hours'].includes(path)) {
+      const current = now();
+      if (policyEngine.getQuietHours(current).active) {
+        return c.json({ error: 'QUIET_HOURS', message: 'The Treehouse is sleeping.',
+          quota: policyEngine.getQuotaStatus(current) }, 403);
+      }
+    }
     const pathId = path.match(
       /^\/api\/(?:schoolwork|play\/(?:trivia|20q|story))\/([a-z0-9]+_[a-f0-9]{24})(?:\/|$)/
     )?.[1];
@@ -490,7 +500,7 @@ export function createMarmaladeApp(
       quota,
       policy,
       branding: BRANDING,
-      artifacts: session?.user.role === 'child' ? db.listArtifacts() : [],
+      artifacts: session?.user.role === 'child' && !quota.quietHours.active ? db.listArtifacts() : [],
       extensionRequests: db.listTimeExtensionRequests(quota.dateKey),
     });
   });
@@ -679,6 +689,18 @@ export function createMarmaladeApp(
   });
 
   // 4. Quota status & interaction-anchored heartbeat
+  app.get('/api/quiet-hours', (c) => {
+    const auth = requireAuth(c, 'child');
+    if (!auth.ok) return auth.response;
+    const current = now();
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      ...policyEngine.getQuietHours(current),
+      nowMs: current,
+      timezone: db.getPolicyConfig().timezone,
+    });
+  });
+
   app.get('/api/quota', (c) => {
     const auth = requireAuth(c);
     if (!auth.ok) return auth.response;
@@ -688,7 +710,7 @@ export function createMarmaladeApp(
     return c.json({
       quota,
       policy: db.getPolicyConfig(),
-      artifacts: auth.session.user.role === 'child' ? db.listArtifacts() : [],
+      artifacts: auth.session.user.role === 'child' && !quota.quietHours.active ? db.listArtifacts() : [],
       extensionRequests: db.listTimeExtensionRequests(quota.dateKey),
     });
   });
@@ -1372,6 +1394,7 @@ export function createMarmaladeApp(
           globalDailyMinutes: body.globalDailyMinutes,
           maxContinuousSessionMinutes: body.maxContinuousSessionMinutes,
           sessionCooldownMinutes: body.sessionCooldownMinutes,
+          quietHours: body.quietHours,
           modes: body.modes,
           dailySpendCapCents: body.dailySpendCapCents,
           monthlySpendCapCents: body.monthlySpendCapCents,
@@ -1392,7 +1415,9 @@ export function createMarmaladeApp(
       return c.json(
         {
           error: 'INVALID_POLICY_CONFIG',
-          message: String(err?.message).startsWith('INVALID_TIMEZONE')
+          message: err?.message === 'INVALID_QUIET_HOURS'
+            ? 'Choose up to 12 quiet hours windows with different start and end times.'
+            : String(err?.message).startsWith('INVALID_TIMEZONE')
             ? 'Choose a valid time zone, such as Asia/Kolkata or America/New_York.'
             : 'Check that the time and spending limits are valid numbers within the allowed range.',
         },

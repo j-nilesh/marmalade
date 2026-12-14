@@ -2,6 +2,11 @@ import { serve } from '@hono/node-server';
 import { createMarmaladeApp } from './app.js';
 import { resolveDefaultDbPath } from './db/sqlite.js';
 
+if (process.env.NODE_ENV === 'production' &&
+    !process.env.SESSION_SECRET?.trim() && !process.env.APP_KEY?.trim()) {
+  throw new Error('SESSION_SECRET or APP_KEY must be set in production. See SELF_HOSTING.md before upgrading.');
+}
+
 const PORT = Number(
   process.env.MARMALADE_PORT ?? process.env.PORT ?? process.env.SPROUT_PORT ?? 4120
 );

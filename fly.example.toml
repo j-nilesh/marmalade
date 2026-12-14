@@ -4,8 +4,8 @@
 #   1. Copy this file: cp fly.example.toml fly.toml
 #   2. Choose a unique app name in fly.toml (e.g. app = "smith-family-marmalade")
 #   3. Create your persistent SQLite volume: fly volumes create marmalade_data --size 1
-#   4. (Recommended) Set setup token secret to protect first-run initialization:
-#      fly secrets set SETUP_TOKEN="your-random-passphrase"
+#   4. For a new deployment, set the encryption secret and setup token:
+#      fly secrets set SESSION_SECRET="$(openssl rand -hex 32)" SETUP_TOKEN="your-random-passphrase"
 #   5. Deploy: fly deploy
 
 app = "my-family-marmalade"

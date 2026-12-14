@@ -20,3 +20,11 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run lint:links
+      - name: Validate Compose secret configuration
+        run: |
+          SESSION_SECRET=ci-placeholder docker compose config --quiet
+          APP_KEY=ci-placeholder docker compose config --quiet
+          if docker compose config --quiet 2>/dev/null; then
+            echo "Compose accepted a missing production secret"
+            exit 1
+          fi

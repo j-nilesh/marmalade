@@ -268,9 +268,13 @@ const isDirectRun =
   fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
 
 if (isDirectRun) {
-  const cli = parseCliArgs(process.argv.slice(2));
-
   try {
+    const args = process.argv.slice(2);
+    const actions = args.filter(arg => ['--restore', '--verify', '--backup'].includes(arg));
+    if (actions.length > 1) {
+      throw new Error('Choose one operation. To restore, run npm run restore -- <backup-file>.');
+    }
+    const cli = parseCliArgs(args);
     if (cli.action === 'restore') {
       if (!cli.file) {
         console.error('Error: Please specify the backup file to restore from.');

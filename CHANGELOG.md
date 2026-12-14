@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.3 — 2026-12-14
+
+- **Production upgrade** — Set `SESSION_SECRET` or `APP_KEY` before starting the server. Reuse your existing encryption secret, including the contents of a legacy `data/.encryption_secret` file. See the [upgrade guide](SELF_HOSTING.md#upgrading-an-existing-installation).
+- **Backup and restore** — Use `npm run restore -- <backup-file>` with the server stopped. The CLI now rejects conflicting operations.
+- **Quiet Hours** — In Parent Settings → Everyday Limits, add daily, weekday or weekend windows. The family time zone determines when each window starts. Friday bedtime can extend into Saturday. Overlapping windows keep the Treehouse asleep until the last one ends. Extra minutes do not override Quiet Hours. Remove all windows and save to turn the feature off. Existing households start with no windows.
+
+
 ## 1.2.2 — 2026-11-12
 
 - **Protected First-Run Setup (`SETUP_TOKEN`)**:

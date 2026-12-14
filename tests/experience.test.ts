@@ -880,3 +880,69 @@ describe('Anthropic Claude Provider & Brave Search Adapter', () => {
     fetchSpy.mockRestore();
   });
 });
+
+describe('Quiet Hours', () => {
+  it('enforces family time across child routes, preserving parent access and quota', async () => {
+    const f = await fixture();
+    const policy = (quietHours: unknown) => f.call('/api/parent/policy', 'PUT',
+      { timezone: 'Asia/Kolkata', quietHours }, f.parent);
+    const window = { days: 'weekdays', start: '15:31', end: '15:35' };
+    for (const invalid of [null, {}, [null], Array(13).fill(window),
+      [{ ...window, start: '24:00' }], [{ ...window, days: 'no' }],
+      [{ ...window, end: window.start }]]) {
+      expect((await policy(invalid)).status).toBe(400);
+    }
+    const saved = await policy([window]);
+    expect(saved.data.quota.quietHours.active).toBe(false);
+    expect(f.db.getPolicyConfig().quietHours).toEqual([window]);
+    f.advance(60_000);
+    const nowMs = Date.parse('2026-11-03T10:01:00Z');
+    expect(f.policyEngine.evaluatePolicyAndReserve({ mode: 'ask', maxPotentialCostCents: 5, nowMs }))
+      .toMatchObject({ allowed: false, reason: 'QUIET_HOURS' });
+    for (const path of ['/api/ask/turn', '/api/research/query', '/api/schoolwork/session',
+      '/api/play/trivia/start', '/api/play/story/start', '/api/play/20q/start',
+      '/api/extensions/request', '/api/artifacts', '/api/ledger']) {
+      const result = await f.call(path, path === '/api/ledger' ? 'GET' : 'POST',
+        path === '/api/ledger' ? undefined : {}, f.child);
+      expect(result.status, path).toBe(403);
+      expect(result.data.error).toBe('QUIET_HOURS');
+    }
+    const beat = await f.call('/api/quota/heartbeat', 'POST',
+      { mode: 'ask', userInteracted: true }, f.child);
+    expect(beat.data.quota).toMatchObject({ blockingReason: 'QUIET_HOURS',
+      interactionLeaseActive: false, globalUsedSeconds: 0, dailyReservedCents: 0 });
+    expect((await f.call('/api/parent/dashboard', 'GET', undefined, f.parent)).status).toBe(200);
+    expect((await f.call('/api/quiet-hours', 'GET', undefined, f.child)).data)
+      .toMatchObject({ active: true, changesAtMs: nowMs + 240_000 });
+    f.advance(240_000);
+    expect((await f.call('/api/ledger', 'GET', undefined, f.child)).status).toBe(200);
+    expect((await policy([])).data.quota.quietHours).toEqual({ active: false, changesAtMs: null });
+  });
+
+  it('joins overlapping Friday bedtime and Saturday morning windows', () => {
+    const { db, policyEngine } = createSproutApp({ dbPath: ':memory:' });
+    db.updatePolicyConfig({ timezone: 'UTC', quietHours: [
+      { days: 'weekdays', start: '21:00', end: '07:00' },
+      { days: 'weekends', start: '06:00', end: '08:00' },
+    ] });
+    const at = (time: string) => policyEngine.getQuietHours(Date.parse(time));
+    expect(at('2026-11-06T21:00Z')).toEqual({ active: true, changesAtMs: Date.parse('2026-11-07T08:00Z') });
+    expect(at('2026-11-07T07:00Z').active).toBe(true);
+    expect(at('2026-11-07T08:00Z').active).toBe(false);
+    expect(at('2026-11-07T22:00Z').active).toBe(false);
+    db.updatePolicyConfig({ quietHours: [] });
+    expect(at('2026-11-07T22:00Z').changesAtMs).toBeNull();
+  });
+
+  it('tracks skipped and repeated local minutes at daylight saving changes', () => {
+    const { db, policyEngine } = createSproutApp({ dbPath: ':memory:' });
+    db.updatePolicyConfig({ timezone: 'America/New_York', quietHours: [
+      { days: 'daily', start: '01:30', end: '02:30' },
+    ] });
+    const at = (time: string) => policyEngine.getQuietHours(Date.parse(time));
+    expect(at('2026-03-08T06:30Z').changesAtMs).toBe(Date.parse('2026-03-08T07:00Z'));
+    expect(at('2026-11-01T05:30Z').active).toBe(true);
+    expect(at('2026-11-01T06:00Z').active).toBe(false);
+    expect(at('2026-11-01T06:30Z').active).toBe(true);
+  });
+});

@@ -17,7 +17,14 @@ export interface UserPublic {
   seenFirstRunExplainer?: boolean;
 }
 
+export interface QuietWindow {
+  days: 'daily' | 'weekdays' | 'weekends';
+  start: string;
+  end: string;
+}
+
 export interface PolicyConfig {
+  quietHours: QuietWindow[];
   timezone: string;
   instanceDisplayName?: string;
   childAge?: number;
@@ -53,6 +60,7 @@ export interface ModeQuotaStatus {
 }
 
 export interface QuotaStatusSummary {
+  quietHours: { active: boolean; changesAtMs: number | null };
   dateKey: string;
   monthKey: string;
   timezone: string;
@@ -78,6 +86,7 @@ export interface QuotaStatusSummary {
 }
 
 export type PolicyBlockReason =
+  | 'QUIET_HOURS'
   | 'MODE_DISABLED'
   | 'GLOBAL_TIME_LIMIT_REACHED'
   | 'MODE_TIME_LIMIT_REACHED'

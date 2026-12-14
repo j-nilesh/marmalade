@@ -23,7 +23,7 @@ services:
       - MARMALADE_HOST=0.0.0.0
       - MARMALADE_DB_PATH=/app/data/marmalade.db
       - SETUP_TOKEN=${SETUP_TOKEN:-}
-      - SESSION_SECRET=${SESSION_SECRET:-}
+      - SESSION_SECRET=${SESSION_SECRET:-${APP_KEY:?Set SESSION_SECRET in .env (see SELF_HOSTING.md)}}
       - OLLAMA_BASE_URL=http://host.docker.internal:11434
       - OLLAMA_MODEL=llama3.2
       # Commercial provider keys (optional; only needed if using these models)

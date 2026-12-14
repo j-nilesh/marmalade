@@ -23,9 +23,16 @@ If you have Docker installed on a Mac, PC, Linux machine, or Raspberry Pi:
 git clone https://github.com/j-nilesh/marmalade.git
 cd marmalade
 
+# New installations only. Keep this secret across upgrades and restores.
+(umask 077 && set -C && printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
+
 # Start Marmalade
 docker compose up -d
 ```
+
+### Upgrading an existing installation
+
+Production requires a stable `SESSION_SECRET` or `APP_KEY`. Keep your existing value. If you previously relied on a generated file, use the contents of `data/.encryption_secret` as `SESSION_SECRET` before upgrading. Back up the database and secret separately. A different secret cannot unlock stored provider credentials. If the original is lost, you will need to re-enter those credentials.
 
 ### Initial First-Run Experience
 
@@ -131,9 +138,9 @@ Fly.io offers global hosting with persistent storage volumes:
    ```bash
    fly volumes create marmalade_data --size 1 --region iad
    ```
-6. (Recommended for public cloud URLs) Set `SETUP_TOKEN` secret to prevent unauthorized first-run setup:
+6. For new deployments, set the required encryption secret and protect first-run setup:
    ```bash
-   fly secrets set SETUP_TOKEN="your-secret-passphrase"
+   fly secrets set SESSION_SECRET="$(openssl rand -hex 32)" SETUP_TOKEN="your-secret-passphrase"
    ```
 7. Deploy:
    ```bash
@@ -154,6 +161,7 @@ Fly.io offers global hosting with persistent storage volumes:
    - `MARMALADE_PORT=4120`
    - `MARMALADE_HOST=0.0.0.0`
    - `MARMALADE_DB_PATH=/app/data/marmalade.db`
+   - `SESSION_SECRET` (generate once with `openssl rand -hex 32` and retain securely)
    - `SETUP_TOKEN=your-secret-passphrase` *(recommended for public instances)*
    - `TRUST_PROXY=true`
    *(Note: Existing `SPROUT_*` environment variables continue to be supported as silent fallback).*
@@ -167,6 +175,7 @@ Fly.io offers global hosting with persistent storage volumes:
    - `MARMALADE_PORT=4120`
    - `MARMALADE_HOST=0.0.0.0`
    - `MARMALADE_DB_PATH=/app/data/marmalade.db`
+   - `SESSION_SECRET` (generate once with `openssl rand -hex 32` and retain securely)
    - `SETUP_TOKEN=your-secret-passphrase` *(recommended for public instances)*
    - `TRUST_PROXY=true`
 
@@ -174,19 +183,23 @@ Fly.io offers global hosting with persistent storage volumes:
 
 ## 4. Direct Node.js (macOS or Linux)
 
-Prerequisites: **Node.js 20+** and **npm**.
+Prerequisites: **Node.js 22** and **npm**.
 
 ```bash
 # Clone the repository
 git clone https://github.com/j-nilesh/marmalade.git
 cd marmalade
 
+# New installations only. Keep this secret across upgrades and restores.
+(umask 077 && set -C && printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
+
 # Install dependencies and build
-npm install
+nvm use  # if using nvm
+npm ci
 npm run build
 
-# Start the server
-npm start
+# Load the saved secret for production
+NODE_ENV=production node --env-file=.env dist/server/server/index.js
 ```
 
 For Mac users who want to run Marmalade over the local Wi-Fi network:
@@ -228,23 +241,29 @@ Children can safely research school topics using independent web search:
 
 ## Backups & Maintenance
 
-Your entire family instance (accounts, limits, and saved creations) lives in a single SQLite database file (`/app/data/marmalade.db` or `./data/sprout.db`) alongside its per-instance key file (`data/.encryption_secret`).
+The SQLite database contains accounts, limits and saved creations. The encryption secret must be backed up separately.
 
-### Creating a Hot Backup
-Perform a safe online backup using SQLite's native C++ backup API without taking the server offline:
-```bash
-# Direct or inside container
-npm run backup
-```
-Backups are timestamped and saved into `./backups/` with automated rotation (retaining the last 7 backups by default).
+### Creating a hot backup
 
-### Restoring from Backup
-To restore a backup safely, use the built-in restore command. It validates database integrity and cleans up stale `-wal` and `-shm` write-ahead log files to prevent corruption:
+Run `npm run backup` from the project directory. SQLite can back up a running instance. The default location is `./backups/` with seven backups retained. For Compose, keep backups on the mounted volume with `docker compose exec marmalade npm run backup -- --dir /app/data/backups`. Copy backups off the host for disaster recovery.
+
+### Restoring from backup
+
+Stop the server first and keep a copy of the current database. Replace the example filename with your backup. Restore overwrites the target database.
+
 ```bash
-npm run restore -- --backup backups/marmalade_backup_YYYYMMDD_HHMMSS.db
+npm run restore -- backups/marmalade_backup_YYYYMMDD_HHMMSS.db
 ```
 
-> **Important**: Stored API keys are encrypted at rest using AES-256-GCM keyed by `data/.encryption_secret` (generated on first boot with `0600` file permissions). When migrating to a new machine or restoring backups, always copy `data/.encryption_secret` alongside the database, otherwise stored API keys will need to be re-entered in Parent Settings.
+For Compose, use the mounted backup directory.
+
+```bash
+docker compose stop marmalade
+docker compose run --rm marmalade npm run restore -- /app/data/backups/marmalade_backup_YYYYMMDD_HHMMSS.db
+docker compose up -d
+```
+
+Restart with the original production secret. Development instances without an environment secret use `data/.encryption_secret` alongside the database.
 
 ### Resetting Parent Password
 If you ever lose access to the parent account, reset the password directly via CLI:

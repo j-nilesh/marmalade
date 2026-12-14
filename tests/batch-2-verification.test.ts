@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -367,6 +368,39 @@ describe('Batch 2 Verification Suite', () => {
 
     afterEach(() => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    it('upgrades a household without enabling Quiet Hours and persists later edits', () => {
+      const before = new SproutDatabase(dbPath);
+      before.updatePolicyConfig({ globalDailyMinutes: 57 });
+      before.raw.exec('ALTER TABLE policy_config DROP COLUMN quiet_hours');
+      before.raw.close();
+
+      const upgraded = new SproutDatabase(dbPath);
+      expect(upgraded.getPolicyConfig()).toMatchObject({ globalDailyMinutes: 57, quietHours: [] });
+      const quietHours = [{ days: 'daily' as const, start: '21:00', end: '07:00' }];
+      upgraded.updatePolicyConfig({ quietHours });
+      upgraded.updatePolicyConfig({ globalDailyMinutes: 61 });
+      upgraded.raw.close();
+
+      const reopened = new SproutDatabase(dbPath);
+      expect(reopened.getPolicyConfig()).toMatchObject({ globalDailyMinutes: 61, quietHours });
+      reopened.raw.close();
+    });
+
+    it('restores through the CLI and rejects conflicting backup and restore flags', () => {
+      const target = path.join(tmpDir, 'restored.db');
+      const restore = (...args: string[]) => spawnSync(process.execPath,
+        ['scripts/backup.js', '--restore', ...args, '--target', target],
+        { encoding: 'utf8', env: { ...process.env, BACKUP_DIR: backupDir } });
+      const conflict = restore('--backup', dbPath);
+      expect(conflict.status).toBe(1);
+      expect(conflict.stderr).toContain('Choose one operation');
+      expect(fs.existsSync(backupDir)).toBe(false);
+      expect(restore(dbPath).status).toBe(0);
+      const restored = new Database(target, { readonly: true });
+      expect(restored.prepare('SELECT text FROM notes').get()).toEqual({ text: 'Original secret note 42' });
+      restored.close();
     });
 
     it('creates a verified online backup using better-sqlite3 native backup', async () => {

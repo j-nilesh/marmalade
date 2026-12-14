@@ -1,3 +1,4 @@
+import { QuietHours } from './quietHours.js';
 import type {
   ActivityMode,
   ModeQuotaStatus,
@@ -54,6 +55,12 @@ export function getMonthKeyInTimezone(
 }
 
 export class PolicyEngine {
+  private readonly schedule = new QuietHours();
+
+  getQuietHours(now: number) {
+    return this.schedule.status(this.db.getPolicyConfig(), now);
+  }
+
   constructor(
     private readonly db: MarmaladeDatabase,
     private readonly providerRegistry?: ProviderRegistry
@@ -61,6 +68,7 @@ export class PolicyEngine {
 
   public getQuotaStatus(nowMs = Date.now(), targetMode?: ActivityMode): QuotaStatusSummary {
     const policy = this.db.getPolicyConfig();
+    const quietHours = this.schedule.status(policy, nowMs);
     const dateKey = getDateKeyInTimezone(nowMs, policy.timezone);
     const monthKey = getMonthKeyInTimezone(
       nowMs,
@@ -107,7 +115,7 @@ export class PolicyEngine {
       const bonusSeconds = Number(daily[`bonus_${mode}_seconds` as keyof typeof daily] ?? 0);
       const usedSeconds = Number(daily[`${mode}_active_seconds` as keyof typeof daily] ?? 0);
       const remainingSeconds = Math.max(0, dailyLimitSeconds + bonusSeconds - usedSeconds);
-      const effectiveRemainingSeconds = modeCfg.enabled
+      const effectiveRemainingSeconds = modeCfg.enabled && !quietHours.active
         ? Math.min(globalRemainingSeconds, remainingSeconds, continuousRemainingSeconds)
         : 0;
 
@@ -135,7 +143,9 @@ export class PolicyEngine {
       : { safetyVerified: policy.activeProvider === 'mock' || policy.activeProvider === 'local_ollama' };
     let blockingReason: PolicyBlockReason | null = null;
 
-    if (!isProviderAllowedForMinors(policy.activeProvider)) {
+    if (quietHours.active) {
+      blockingReason = 'QUIET_HOURS';
+    } else if (!isProviderAllowedForMinors(policy.activeProvider)) {
       blockingReason = 'PROVIDER_NOT_ALLOWED_FOR_MINORS';
     } else if (!providerMeta || !providerMeta.safetyVerified) {
       blockingReason = 'PROVIDER_NOT_SAFETY_VERIFIED';
@@ -165,6 +175,7 @@ export class PolicyEngine {
       dateKey,
       monthKey,
       timezone: policy.timezone,
+      quietHours,
       globalDailyLimitSeconds,
       globalBonusSeconds,
       globalUsedSeconds,
@@ -180,7 +191,7 @@ export class PolicyEngine {
       monthlySpendCapCents: policy.monthlySpendCapCents,
       monthlySpentCents: monthly.spent_cost_cents,
       monthlyReservedCents: monthly.reserved_cost_cents,
-      interactionLeaseActive: nowMs <= daily.interaction_lease_until_ms,
+      interactionLeaseActive: !quietHours.active && nowMs <= daily.interaction_lease_until_ms,
       interactionLeaseUntilMs: daily.interaction_lease_until_ms,
       modes,
       blockingReason,
@@ -201,6 +212,7 @@ export class PolicyEngine {
     const now = params.nowMs ?? Date.now();
     const tx = this.db.raw.transaction(() => {
       const statusBefore = this.getQuotaStatus(now, params.mode);
+      if (statusBefore.quietHours.active) return statusBefore;
       const dateKey = statusBefore.dateKey;
       const daily = this.db.getOrCreateDailyUsage(dateKey);
 
@@ -312,6 +324,11 @@ export class PolicyEngine {
     const tx = this.db.raw.transaction(() => {
       const policy = this.db.getPolicyConfig();
       const quota = this.getQuotaStatus(now, params.mode);
+
+      if (quota.quietHours.active) {
+        return { allowed: false as const, reason: 'QUIET_HOURS' as const,
+          message: 'The Treehouse is sleeping.', quota, policy };
+      }
 
       // 0. Provider minor compliance gate (Item 1)
       if (!isProviderAllowedForMinors(policy.activeProvider)) {

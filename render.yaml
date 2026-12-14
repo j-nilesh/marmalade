@@ -5,6 +5,8 @@ services:
     runtime: docker
     plan: starter
     envVars:
+      - key: SESSION_SECRET
+        generateValue: true
       - key: NODE_ENV
         value: production
       - key: MARMALADE_PORT

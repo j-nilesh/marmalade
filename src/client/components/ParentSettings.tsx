@@ -604,6 +604,52 @@ export function Limits({
           </Field>
         </div>
 
+        <fieldset className="quiet-settings">
+          <legend>Quiet Hours</legend>
+          <p>Pause the whole Treehouse for bedtime or school. Overnight hours follow the day they start. Extra minutes won’t override them.</p>
+          <Field label="Family time zone">
+            <input
+              required
+              value={draft.timezone}
+              onChange={(e) => setDraft({ ...draft, timezone: e.target.value })}
+            />
+          </Field>
+          {!draft.quietHours.length && <p>Quiet Hours are off.</p>}
+          {draft.quietHours.map((window, i) => {
+            const change = (patch: Partial<typeof window>) =>
+              setDraft({ ...draft, quietHours: draft.quietHours.map((w, j) =>
+                j === i ? { ...w, ...patch } : w) });
+            return (
+              <div key={i} className="quiet-window">
+                <Field label="Starts on">
+                  <select value={window.days} onChange={e =>
+                    change({ days: e.target.value as typeof window.days })}>
+                    <option value="daily">Every day</option>
+                    <option value="weekdays">Weekdays</option>
+                    <option value="weekends">Weekends</option>
+                  </select>
+                </Field>
+                <Field label="From">
+                  <input required type="time" value={window.start}
+                    onChange={e => change({ start: e.target.value })} />
+                </Field>
+                <Field label="Until">
+                  <input required type="time" value={window.end}
+                    onChange={e => change({ end: e.target.value })} />
+                </Field>
+                <button type="button" onClick={() => setDraft({
+                  ...draft, quietHours: draft.quietHours.filter((_, j) => i !== j),
+                })}>Remove</button>
+              </div>
+            );
+          })}
+          {draft.quietHours.length < 12 && (
+            <button type="button" onClick={() => setDraft({ ...draft,
+              quietHours: [...draft.quietHours, { days: 'daily', start: '21:00', end: '07:00' }],
+            })}>Add quiet hours</button>
+          )}
+        </fieldset>
+
         <details>
           <summary>Per-activity limits and advanced settings</summary>
           <div className="mode-settings">
@@ -655,13 +701,6 @@ export function Limits({
               </div>
             ))}
           </div>
-          <Field label="Family time zone">
-            <input
-              required
-              value={draft.timezone}
-              onChange={(e) => setDraft({ ...draft, timezone: e.target.value })}
-            />
-          </Field>
           <div className="form-columns">
             <Field label="Daily API limit ($)">
               <input

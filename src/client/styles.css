@@ -3820,3 +3820,26 @@ dialog::backdrop { background: rgb(27 42 35 / 35%); backdrop-filter: blur(3px); 
 
 
 
+
+.quiet-settings { min-width: 0; margin: 1.25rem 0; }
+.quiet-window {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  align-items: end;
+  gap: .75rem;
+  margin: 1rem 0;
+}
+.quiet-window label { margin: 0; min-width: 0; }
+.quiet-window input, .quiet-window select { width: 100%; min-width: 0; }
+.quiet-night {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 1rem;
+  background: radial-gradient(ellipse at bottom, #416461, #142942);
+  text-align: center;
+}
+.quiet-night .surface { max-width: 30rem; padding: 2rem; border-radius: 2rem; background: #fff8e9; }
+.quiet-night .cat { position: static; margin: 0 auto; }
+.quiet-night h1 { margin: .75rem 0; line-height: 1.1; }
+.quiet-night button { margin-top: 1rem; }

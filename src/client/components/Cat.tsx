@@ -204,6 +204,14 @@ export function GingerCat({ treasures = 0 }: { treasures?: number }) {
         onClick={pet}
         aria-label="Pet Marmalade the cat"
       >
+        <CatArt />
+      </button>
+    </div>
+  );
+}
+
+export function CatArt() {
+  return (
         <svg viewBox="0 0 160 140" width="132" height="116" aria-hidden="true">
           <ellipse className="cat-shadow" cx="80" cy="132" rx="33" ry="5" />
           <g className="cat-sit">
@@ -478,7 +486,5 @@ export function GingerCat({ treasures = 0 }: { treasures?: number }) {
             <circle cx="124" cy="39" r="2.8" fill="#f2784b" />
           </g>
         </svg>
-      </button>
-    </div>
   );
 }
