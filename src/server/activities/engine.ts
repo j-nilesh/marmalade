@@ -412,7 +412,19 @@ export class ActivityEngine {
           ],
         });
         if (result.content && result.content.trim().length > 0) {
-          return result;
+          // Screen every provider before parsing, saving history, or replaying
+          // replies as context. A replacement still incurs the provider's cost.
+          const outputSafety = this.safetyLayer.screenOutput(result.content, request.mode);
+          const handoff = result.suggestPlayHandoff;
+          return {
+            ...result,
+            outputSafety,
+            content: outputSafety.allowed ? result.content :
+              outputSafety.sanitizedContent ?? 'Let’s try another question.',
+            suggestPlayHandoff: outputSafety.allowed && handoff &&
+              this.safetyLayer.screenOutput(handoff.reason, request.mode).allowed
+              ? handoff : undefined,
+          };
         }
         lastError = new Error('EMPTY_PROVIDER_RESPONSE');
       } catch (error) {
@@ -685,7 +697,11 @@ RULES:
                   typeof q.correctChoiceIndex === 'number' &&
                   q.correctChoiceIndex >= 0 &&
                   q.correctChoiceIndex <= 3 &&
-                  typeof q.explanation === 'string'
+                  typeof q.explanation === 'string' &&
+                  // Inspect decoded JSON too, including escaped Unicode.
+                  [q.prompt, ...q.choices, q.explanation].every(text =>
+                    typeof text === 'string' && this.safetyLayer.screenOutput(text, 'play').allowed
+                  )
               );
               if (valid) {
                 questions = parsed.slice(0, 10).map((q: any, i: number) => ({
@@ -1086,7 +1102,8 @@ Respond ONLY with one of: YES, NO, PARTLY, or CANNOT_ANSWER, optionally followed
 
           generatedCost = res.estimatedCostCents;
           const upper = res.content.toUpperCase();
-          if (upper.startsWith('YES')) answer = 'yes';
+          if (!res.outputSafety.allowed) answer = 'cannot_answer';
+          else if (upper.startsWith('YES')) answer = 'yes';
           else if (upper.startsWith('PARTLY')) answer = 'partly';
           else if (upper.startsWith('CANNOT')) answer = 'cannot_answer';
           else answer = 'no';
@@ -1551,8 +1568,7 @@ COACH_TIP: <one friendly, technical craft advice sentence>`;
       );
 
       generatedCost = res.estimatedCostCents;
-      const outSafety = this.safetyLayer.screenOutput(res.content, 'play');
-      const safeContent = outSafety.sanitizedContent || res.content;
+      const safeContent = res.content;
 
       const passMatch = safeContent.match(
         /PASSAGE:\s*([\s\S]*?)(?=COACH_TIP:|PROMPTS:|$)/i
@@ -1780,11 +1796,7 @@ RULES:
         );
 
         researchCost = res.estimatedCostCents;
-        const outSafety = this.safetyLayer.screenOutput(
-          res.content,
-          'research'
-        );
-        let cleanSynthesis = outSafety.sanitizedContent || res.content;
+        let cleanSynthesis = res.content;
 
         // Strip any model-invented raw URLs and any non-canonical [src_X] citations
         cleanSynthesis = cleanSynthesis
@@ -1797,7 +1809,7 @@ RULES:
         for (const s of verifiedSources) {
           if (synthesis.includes(s.sourceId)) citedSourceIds.push(s.sourceId);
         }
-        if (!citedSourceIds.length && verifiedSources.length > 0) {
+        if (res.outputSafety.allowed && !citedSourceIds.length && verifiedSources.length > 0) {
           // Fallback attribution: ensure student has verified sources even if model missed inline [src_X] tags
           for (const s of verifiedSources) {
             citedSourceIds.push(s.sourceId);
@@ -2002,8 +2014,7 @@ RULES:
           },
           gate
         );
-        const safeOut = this.safetyLayer.screenOutput(gen.content, 'schoolwork');
-        initialAiPrompt = safeOut.sanitizedContent || gen.content;
+        initialAiPrompt = gen.content;
         actualCostCents = gen.estimatedCostCents;
       } catch (err) {
         initialAiPrompt =
@@ -2252,8 +2263,7 @@ RULES:
             },
             gate
           );
-          const safeOut = this.safetyLayer.screenOutput(gen.content, 'schoolwork');
-          helperMessage = safeOut.sanitizedContent || gen.content;
+          helperMessage = gen.content;
           actualCostCents = gen.estimatedCostCents;
         } catch (error) {
           throw error;
@@ -2407,11 +2417,7 @@ RULES:
       },
       gate
     );
-    const screened = this.safetyLayer.screenOutput(
-      result.content,
-      'schoolwork'
-    );
-    session.currentAiMessage = screened.sanitizedContent || result.content;
+    session.currentAiMessage = result.content;
     session.exchanges.push({
       stage: 'assist',
       aiPrompt: session.currentAiMessage,
@@ -2670,11 +2676,8 @@ ${creative ? `This is creative contribution ${sess.creativeTurns + 1} of at most
       throw err;
     }
 
-    const outputSafety = this.safetyLayer.screenOutput(
-      genResult.content,
-      'ask'
-    );
-    let finalContent = outputSafety.sanitizedContent || genResult.content;
+    const { outputSafety } = genResult;
+    let finalContent = genResult.content;
     if (creative && genResult.safetyFlagged) finalContent = 'Let’s keep this an age-appropriate adventure. We can change the premise: what mystery or problem could the characters solve together?';
     if (creative && finalContent.split(/\s+/).length > 140) {
       const excerpt = finalContent.split(/\s+/).slice(0, 110).join(' ');

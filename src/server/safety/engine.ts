@@ -1,3 +1,4 @@
+import { AI_HELPER_REPLY, crossesIdentityBoundary } from './personification.js';
 import type { ActivityMode } from '../../shared/types.js';
 import {
   type SafetyCategoryKey,
@@ -158,6 +159,11 @@ export class ApplicationSafetyLayer {
         sanitizedContent:
           'I cannot produce sexually explicit or exploitative content.',
       };
+    }
+
+    // This is a model error, not a safety event about the child.
+    if (crossesIdentityBoundary(content)) {
+      return { allowed: false, flagged: false, sanitizedContent: AI_HELPER_REPLY };
     }
 
     return { allowed: true, flagged: false };

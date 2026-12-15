@@ -30,11 +30,14 @@
 - Production secret setup and backup restoration fixes.
 - Quiet Hours with server enforcement, family time zones, overnight schedules and a sleeping Treehouse screen. Covers [#4](https://github.com/j-nilesh/marmalade/issues/4).
 
-## v1.3: Boundaries and safety (Next)
+## v1.3.0: Anti-Personification Guard (Shipped)
 
-1. **Anti-Personification Guard**: An output-side filter, outside the model, that detects, blocks, or rewrites replies where the AI claims to be human, sentient, the child's real friend, or offers emotional or romantic intimacy. Marmalade the cat remains a playful, imaginative character that clearly says she is an AI helper. Includes an adversarial test suite of personification prompts. Inspired by the open-source [Kitegate](https://github.com/peter-manton/kitegate) project (Apache-2.0, with attribution). *(Status: Planned)*
-2. **Out-of-Band Safety Alerts**: For critical safety categories (`self_harm`, `abuse_unsafe_contact`), notify parents immediately via email (using the parent's own SMTP credentials) or webhook. The payload contains category, timestamp, and mode only—**strictly zero transcript text**. Off by default, parent-configured, with no central Marmalade relay service (preserving the zero-telemetry promise). The domestic abuse-disclosure suppression rule applies to these out-of-band alerts as well. *(Status: Planned)*
-3. **Research Domain Allowlists**: Optional parent setting to prefer or restrict Field Guide results to chosen educational and scientific sources (e.g. Wikipedia, Britannica, Khan Academy, NASA, `.edu`, `.gov`). Ships with a curated default list that parents can inspect, modify, or disable. *(Status: Planned)*
+The server screens model replies for claims of human identity, feelings, friendship, romance, secrecy and dependency. See [coverage and limitations](docs/THREAT_MODEL.md#anti-personification-guard). The design draws inspiration from [Kitegate](https://github.com/peter-manton/kitegate). Marmalade’s implementation and tests are original.
+
+## Next in v1.3
+
+1. **Out-of-Band Safety Alerts**: For critical safety categories (`self_harm`, `abuse_unsafe_contact`), notify parents immediately via email (using the parent's own SMTP credentials) or webhook. The payload contains category, timestamp, and mode only—**strictly zero transcript text**. Off by default, parent-configured, with no central Marmalade relay service (preserving the zero-telemetry promise). The domestic abuse-disclosure suppression rule applies to these out-of-band alerts as well. *(Status: Planned)*
+2. **Research Domain Allowlists**: Optional parent setting to prefer or restrict Field Guide results to chosen educational and scientific sources (e.g. Wikipedia, Britannica, Khan Academy, NASA, `.edu`, `.gov`). Ships with a curated default list that parents can inspect, modify, or disable. *(Status: Planned)*
 
 ---
 

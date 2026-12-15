@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 — 2026-12-15
+
+- **Anti-Personification Guard** — The server screens AI replies in Ask, Research, Schoolwork and Play before they reach the child or enter activity history. It checks for claims of human identity or feelings, offers of friendship or romance, and language encouraging dependency or secrecy.
+- **What families see** — A short AI identity reminder replaces a rejected reply. Games can fall back to built-in content. The guard alone never raises an alert about the child. The original turn and provider cost still count.
+- **Upgrade from 1.2.3** — The guard is on automatically. No new settings, credentials, database migration or additional AI calls are required. The rules focus on English and can miss indirect phrasing or misread fictional dialogue. See [coverage and limitations](docs/THREAT_MODEL.md#anti-personification-guard).
+
 ## 1.2.3 — 2026-12-14
 
 - **Production upgrade** — Set `SESSION_SECRET` or `APP_KEY` before starting the server. Reuse your existing encryption secret, including the contents of a legacy `data/.encryption_secret` file. See the [upgrade guide](SELF_HOSTING.md#upgrading-an-existing-installation).

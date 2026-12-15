@@ -40,6 +40,14 @@ Marmalade is designed around **governance without surveillance**: giving childre
 
 ---
 
+## Anti-Personification Guard
+
+The server checks model replies in Ask, Research, Schoolwork and Play before they reach the child or enter activity history. The guard looks for first-person claims of human identity or feelings, offers of friendship or romance, and language encouraging secrecy or dependence. It runs locally for all providers without an additional model call.
+
+When a reply crosses a boundary, the child receives a short AI identity reminder. A rejected story opening uses the original premise, and a rejected trivia set uses the built-in question bank. Twenty Questions treats a rejected answer as unknown. A guard intervention alone does not generate a parent alert. Normal turn limits and provider charges still apply.
+
+These rules recognize common English phrasing. They can miss indirect language, unusual spellings and other languages. First-person quotations in fiction or lessons may trigger a replacement. The guard does not classify a child’s own writing, external source material or older saved work.
+
 ## The Role of the Parent
 
 Technology governance cannot replace parental relationship and trust. We recommend:
