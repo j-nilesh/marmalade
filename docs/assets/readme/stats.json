@@ -1,7 +1,7 @@
 {
-  "commit": "4cc76be",
-  "measuredAt": "2026-11-12",
-  "passingTests": 139,
+  "commit": "91695ac",
+  "measuredAt": "2026-12-15",
+  "passingTests": 223,
   "outboundRequestsDemoMode": 0,
   "thirdPartyScriptsOrFonts": 0,
   "safetyClassifierCases": 14,

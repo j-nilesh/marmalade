@@ -51,9 +51,61 @@ export function ProviderSettings({
   const [ollamaAck, setOllamaAck] = useState(true);
 
   const [test, setTest] = useState<ProviderPreflightResult | null>(null);
+  const [detectingOllama, setDetectingOllama] = useState(false);
+  const [detectedModels, setDetectedModels] = useState<string[]>([]);
+  const [ollamaDetectNote, setOllamaDetectNote] = useState<{
+    tone: 'ok' | 'info' | 'warn';
+    text: string;
+  } | null>(null);
 
   const policyInfo = PROVIDER_POLICY_MATRIX[provider];
   const isMinorBlocked = policyInfo?.minorsStatus === 'not_allowed';
+
+  async function handleDetectOllama() {
+    setDetectingOllama(true);
+    setOllamaDetectNote(null);
+    action.clear();
+    try {
+      const res = await api<{
+        ok: boolean;
+        reachable: boolean;
+        baseUrl: string | null;
+        models: string[];
+        recommendedModel: string | null;
+        details: string;
+      }>('/parent/providers/local_ollama/detect', 'POST', {
+        baseUrl: provider === 'local_ollama' ? base : undefined,
+      });
+
+      if (res.reachable && res.baseUrl) {
+        setProvider('local_ollama');
+        setBase(res.baseUrl);
+        setDetectedModels(res.models);
+        setCustomModelMode(false);
+        if (res.recommendedModel) {
+          setLocal(res.recommendedModel);
+        }
+        setTest(null);
+        setOllamaDetectNote({
+          tone: res.ok ? 'ok' : 'warn',
+          text: res.details,
+        });
+      } else {
+        setDetectedModels([]);
+        setOllamaDetectNote({
+          tone: 'info',
+          text: res.details,
+        });
+      }
+    } catch (err) {
+      setOllamaDetectNote({
+        tone: 'warn',
+        text: (err as Error).message || 'Could not check local Ollama.',
+      });
+    } finally {
+      setDetectingOllama(false);
+    }
+  }
 
   async function saveProviderCredentials() {
     if (provider === 'anthropic') {
@@ -137,6 +189,44 @@ export function ProviderSettings({
   return (
     <section className="surface">
       <h2>AI connection</h2>
+      <div className="ollama-detect-card">
+        <div className="ollama-detect-copy">
+          <strong>Have Ollama running on this computer?</strong>
+          <p>
+            Run free, private AI completely offline. Nothing is checked until
+            you click detect.
+          </p>
+        </div>
+        <div className="ollama-detect-actions">
+          <button
+            type="button"
+            disabled={detectingOllama || action.busy}
+            onClick={() => void handleDetectOllama()}
+          >
+            {detectingOllama ? 'Checking local Ollama…' : 'Detect local Ollama'}
+          </button>
+          {ollamaDetectNote?.tone === 'ok' &&
+            provider === 'local_ollama' &&
+            local && (
+              <button
+                type="button"
+                className="primary"
+                disabled={action.busy}
+                onClick={() => void action.run(handleConnectAndTest)}
+              >
+                Connect &amp; test {local}
+              </button>
+            )}
+        </div>
+        {ollamaDetectNote && (
+          <p
+            className={`ollama-detect-status tone-${ollamaDetectNote.tone}`}
+            role="status"
+          >
+            {ollamaDetectNote.text}
+          </p>
+        )}
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -445,9 +535,19 @@ export function ProviderSettings({
                       setTest(null);
                     }}
                   >
-                    <option value="llama3.2">llama3.2 (Recommended for general learning)</option>
-                    <option value="mistral">mistral (General instruction)</option>
-                    <option value="qwen2.5">qwen2.5 (Strong reasoning &amp; STEM)</option>
+                    {detectedModels.length > 0 ? (
+                      detectedModels.map((modelName) => (
+                        <option key={modelName} value={modelName}>
+                          {modelName} (Detected locally)
+                        </option>
+                      ))
+                    ) : (
+                      <>
+                        <option value="llama3.2">llama3.2 (Recommended for general learning)</option>
+                        <option value="mistral">mistral (General instruction)</option>
+                        <option value="qwen2.5">qwen2.5 (Strong reasoning &amp; STEM)</option>
+                      </>
+                    )}
                   </select>
                 )}
               </Field>
@@ -476,7 +576,9 @@ export function ProviderSettings({
           {/* Mock / Demo Mode */}
           {provider === 'mock' && (
             <p className="privacy-note">
-              Demo mode uses built-in sample responses. It does not send queries to live AI or incur charges.
+              {dashboard.policy.activeProvider === 'mock'
+                ? 'Demo mode (Practice mode) is currently active. It uses built-in sample responses and does not send queries to live AI or incur charges.'
+                : 'Demo mode uses built-in sample responses. It does not send queries to live AI or incur charges.'}
             </p>
           )}
 
@@ -506,9 +608,17 @@ export function ProviderSettings({
           ) : null}
 
           {/* Unified single connect and test button (Item 14) */}
-          <Submit busy={action.busy} disabled={isMinorBlocked}>
+          <Submit
+            busy={action.busy}
+            disabled={
+              isMinorBlocked ||
+              (provider === 'mock' && dashboard.policy.activeProvider === 'mock')
+            }
+          >
             {provider === 'mock'
-              ? 'Select demo examples'
+              ? dashboard.policy.activeProvider === 'mock'
+                ? 'Demo examples active'
+                : 'Switch to demo examples'
               : isMinorBlocked
                 ? 'Provider blocked for minors'
                 : 'Test sample answer & activate connection'}

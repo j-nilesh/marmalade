@@ -9,10 +9,14 @@
     "url": "https://github.com/j-nilesh/marmalade.git"
   },
   "homepage": "https://github.com/j-nilesh/marmalade#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server/index.ts",
     "dev:client": "vite",
+    "demo": "MARMALADE_DEMO=true tsx src/server/index.ts",
     "build": "vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/server/index.js",
     "test": "vitest run",

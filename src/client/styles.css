@@ -3843,3 +3843,94 @@ dialog::backdrop { background: rgb(27 42 35 / 35%); backdrop-filter: blur(3px); 
 .quiet-night .cat { position: static; margin: 0 auto; }
 .quiet-night h1 { margin: .75rem 0; line-height: 1.1; }
 .quiet-night button { margin-top: 1rem; }
+
+/* Local demo mode switcher bar */
+.demo-switcher-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 8px 18px;
+  background: #2c4a3e;
+  color: #fbf3e4;
+  font-size: 0.9rem;
+  border-bottom: 1px solid rgba(251, 243, 228, 0.2);
+}
+
+.demo-switcher-btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 243, 228, 0.45);
+  background: rgba(251, 243, 228, 0.14);
+  color: #fbf3e4;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.demo-switcher-btn:hover {
+  background: rgba(251, 243, 228, 0.26);
+}
+
+/* Opt-in local Ollama detection card */
+.ollama-detect-card {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ollama-detect-copy p {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.ollama-detect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.ollama-detect-status {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ollama-detect-status.tone-ok {
+  color: var(--leaf-deep);
+}
+
+.ollama-detect-status.tone-warn {
+  color: var(--sunset-dark);
+}
+
+.ollama-detect-status.tone-info {
+  color: var(--muted);
+}
+
+/* Prominent Practice / Demo mode banner */
+.practice-banner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 2px solid #d9822b;
+  background: #fff4e0;
+  color: #5a340e;
+  font-size: 0.94rem;
+  margin-bottom: 14px;
+}
+
+.parent-practice-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

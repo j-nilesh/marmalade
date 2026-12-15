@@ -25,9 +25,12 @@ import { ProviderRegistry } from './providers/registry.js';
 import { LoginRateLimiter } from './auth/rateLimit.js';
 import { BRANDING } from '../shared/branding.js';
 import { isProviderAllowedForMinors } from '../shared/providerPolicy.js';
+import { findUserByRole, seedDemoFamily } from './demo.js';
+import { detectLocalOllama } from './providers/ollama.js';
 
 export const SESSION_COOKIE_NAME = 'marmalade_session';
 export const LEGACY_SESSION_COOKIE_NAME = 'sprout_session';
+export const DEMO_SIGNED_OUT_COOKIE_NAME = 'marmalade_demo_signed_out';
 export const CSRF_HEADER_NAME = 'X-Marmalade-CSRF';
 export const LEGACY_CSRF_HEADER_NAME = 'X-Sprout-CSRF';
 
@@ -36,6 +39,7 @@ export interface MarmaladeAppOptions {
   clock?: () => number;
   serveStaticClient?: boolean;
   trustProxy?: boolean;
+  demoMode?: boolean;
 }
 export type SproutAppOptions = MarmaladeAppOptions;
 
@@ -63,6 +67,10 @@ export function createMarmaladeApp(
 ): MarmaladeAppInstance {
   const now = options.clock ?? (() => Date.now());
   const db = new MarmaladeDatabase(options.dbPath ?? resolveDefaultDbPath());
+  const demoMode = Boolean(options.demoMode);
+  if (demoMode && !db.isInitialized()) {
+    seedDemoFamily(db, now());
+  }
   const loginRateLimiter = new LoginRateLimiter();
   const providerRegistry = new ProviderRegistry(db);
   const policyEngine = new PolicyEngine(db, providerRegistry);
@@ -438,6 +446,18 @@ export function createMarmaladeApp(
     if (!auth.ok) return auth.response;
     return c.json({ models: await providerRegistry.listAnthropicModels() });
   });
+  app.post('/api/parent/providers/local_ollama/detect', async (c) => {
+    const auth = requireAuth(c, 'parent');
+    if (!auth.ok) return auth.response;
+    const body = await c.req.json().catch(() => ({}));
+    const requestedBaseUrl =
+      typeof body.baseUrl === 'string' && body.baseUrl.trim()
+        ? body.baseUrl.trim()
+        : undefined;
+    const savedBaseUrl = db.getProviderSettingsInternal().ollamaBaseUrl;
+    const result = await detectLocalOllama(requestedBaseUrl || savedBaseUrl);
+    return c.json(result);
+  });
   app.post('/api/parent/search/test', async (c) => {
     const auth = requireAuth(c, 'parent');
     if (!auth.ok) return auth.response;
@@ -463,12 +483,13 @@ export function createMarmaladeApp(
   // 1. Bootstrap status
   app.get('/api/bootstrap', (c) => {
     const initialized = db.isInitialized();
-    const session = c.get('session');
+    let session = c.get('session');
     const currentNow = now();
 
     if (!initialized) {
       return c.json({
         initialized: false,
+        demoMode,
         setupTokenRequired: Boolean(process.env.SETUP_TOKEN?.trim()),
         user: null,
         csrfToken: null,
@@ -478,9 +499,28 @@ export function createMarmaladeApp(
       });
     }
 
+    if (
+      demoMode &&
+      !session &&
+      getCookie(c, DEMO_SIGNED_OUT_COOKIE_NAME) !== '1'
+    ) {
+      const demoChild = findUserByRole(db, 'child');
+      if (demoChild) {
+        const created = db.createSessionForUser(demoChild, currentNow);
+        setCookie(c, SESSION_COOKIE_NAME, created.rawToken, {
+          httpOnly: true,
+          sameSite: 'Lax',
+          secure: shouldSetSecureCookie(c),
+          path: '/',
+        });
+        session = created.session;
+      }
+    }
+
     if (!session) {
       return c.json({
         initialized: true,
+        demoMode,
         user: null,
         csrfToken: null,
         quota: null,
@@ -494,6 +534,7 @@ export function createMarmaladeApp(
 
     return c.json({
       initialized: true,
+      demoMode,
       user: session.user,
       csrfToken: session.csrfToken,
       sessionExpiresAtMs: session.expiresAtMs,
@@ -652,6 +693,9 @@ export function createMarmaladeApp(
       secure: shouldSetSecureCookie(c),
       path: '/',
     });
+    if (demoMode) {
+      deleteCookie(c, DEMO_SIGNED_OUT_COOKIE_NAME, { path: '/' });
+    }
 
     const quota = policyEngine.getQuotaStatus(currentNow);
     return c.json({
@@ -685,8 +729,52 @@ export function createMarmaladeApp(
     }
     deleteCookie(c, SESSION_COOKIE_NAME, { path: '/' });
     deleteCookie(c, LEGACY_SESSION_COOKIE_NAME, { path: '/' });
+    if (demoMode) {
+      setCookie(c, DEMO_SIGNED_OUT_COOKIE_NAME, '1', {
+        httpOnly: true,
+        sameSite: 'Lax',
+        secure: shouldSetSecureCookie(c),
+        path: '/',
+      });
+    }
     return c.json({ ok: true });
   });
+
+  if (demoMode) {
+    app.post('/api/demo/switch', async (c) => {
+      const auth = requireAuth(c);
+      if (!auth.ok) return auth.response;
+      const body = await c.req.json().catch(() => ({}));
+      const targetRole = body.role === 'parent' ? 'parent' : 'child';
+      const targetUser = findUserByRole(db, targetRole);
+      if (!targetUser) {
+        return c.json(
+          { error: 'DEMO_USER_NOT_FOUND', message: 'Demo account not found.' },
+          404
+        );
+      }
+      const rawToken =
+        getCookie(c, SESSION_COOKIE_NAME) ||
+        getCookie(c, LEGACY_SESSION_COOKIE_NAME);
+      if (rawToken) {
+        db.deleteSession(rawToken);
+      }
+      const currentNow = now();
+      const created = db.createSessionForUser(targetUser, currentNow);
+      setCookie(c, SESSION_COOKIE_NAME, created.rawToken, {
+        httpOnly: true,
+        sameSite: 'Lax',
+        secure: shouldSetSecureCookie(c),
+        path: '/',
+      });
+      deleteCookie(c, DEMO_SIGNED_OUT_COOKIE_NAME, { path: '/' });
+      return c.json({
+        ok: true,
+        user: created.session.user,
+        csrfToken: created.session.csrfToken,
+      });
+    });
+  }
 
   // 4. Quota status & interaction-anchored heartbeat
   app.get('/api/quiet-hours', (c) => {

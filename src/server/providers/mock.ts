@@ -536,8 +536,10 @@ export class MockModelProvider implements ModelProvider {
     // 4. Research Mode (Grounded synthesis with canonical [src_X] citations only)
     if (request.mode === 'research') {
       const sourceMatches = [...combinedText.matchAll(/\[Source (src_\d+)\]:\s*"([^"]+)"[\s\S]*?Evidence snippet:\s*([^\n]+)/g)];
-      const qMatch = combinedText.match(/Question:\s*"([^"]+)"/i);
-      const queryText = qMatch?.[1] || lastUserMsg;
+      const qMatch =
+        combinedText.match(/<research_question>\s*([\s\S]*?)\s*<\/research_question>/i) ||
+        combinedText.match(/Question:\s*"([^"]+)"/i);
+      const queryText = (qMatch?.[1] || lastUserMsg).trim();
 
       if (sourceMatches.length > 0) {
         const s1 = sourceMatches[0];

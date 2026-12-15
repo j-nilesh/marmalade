@@ -16,6 +16,7 @@ import type { UserPublic } from '../shared/types';
 
 type Bootstrap = {
   initialized: boolean;
+  demoMode?: boolean;
   setupTokenRequired?: boolean;
   user: UserPublic | null;
   csrfToken: string | null;
@@ -74,6 +75,12 @@ export function App() {
   async function authenticated(isSetup = false) {
     setExpired(false);
     setFresh(isSetup);
+    await load();
+  }
+  async function switchDemoRole(role: 'parent' | 'child') {
+    await api('/demo/switch', 'POST', { role });
+    setExpired(false);
+    setFresh(false);
     await load();
   }
   if (!boot)
@@ -137,6 +144,26 @@ export function App() {
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
+      {boot.demoMode && (
+        <div className="demo-switcher-bar" role="region" aria-label="Local demo mode">
+          <span>
+            <strong>Local Demo</strong> · Ephemeral family (cleared when stopped)
+          </span>
+          <button
+            type="button"
+            className="demo-switcher-btn"
+            onClick={() =>
+              void switchDemoRole(
+                boot.user?.role === 'child' ? 'parent' : 'child'
+              )
+            }
+          >
+            {boot.user?.role === 'child'
+              ? 'Switch to Parent Dashboard'
+              : 'Switch to Child Treehouse'}
+          </button>
+        </div>
+      )}
       <div inert={expired ? true : undefined}>
         {boot.user.role === 'parent' ? (
           <ParentWorkspace

@@ -435,9 +435,11 @@ function OpenWorkspace({ user, initial, onSignOut }: WorkspaceProps) {
         tabIndex={-1}
       >
         {policy.activeProvider === 'mock' && (
-          <p className="demo-label">
-            Practice mode · These are pretend example answers, not a real AI.
-          </p>
+          <div className="demo-label practice-banner" role="status">
+            <strong>Practice mode</strong> · Built-in example answers, not a
+            live AI. A grown-up can connect Ollama, Claude, or OpenAI in Parent
+            Settings.
+          </div>
         )}
         {recovery && (
           <p role="status" className="notice">

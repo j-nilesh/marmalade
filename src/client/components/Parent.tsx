@@ -246,6 +246,24 @@ export function ParentWorkspace({
             <PageHeading eyebrow="Your household" title="Your family today">
               Time, connections, and requests at a glance.
             </PageHeading>
+            {dashboard.policy.activeProvider === 'mock' && (
+              <div className="practice-banner parent-practice-banner" role="status">
+                <div>
+                  <strong>Practice mode is active</strong> — Your child is
+                  seeing built-in example answers, not a live AI.
+                </div>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    setView('settings');
+                    setSettingsTab('ai');
+                  }}
+                >
+                  Connect a real AI
+                </button>
+              </div>
+            )}
             <section className="connection-line">
               <div>
                 <h2>AI connection</h2>

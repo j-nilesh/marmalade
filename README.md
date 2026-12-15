@@ -5,7 +5,7 @@
 
 **Stories your child has to steer, research with sources they can check, and homework help that coaches instead of cheats.**
 
-Runs on your own computer or Raspberry Pi, with the AI model you choose. Parents set the limits. Nobody reads the chats.
+Runs on your own computer, a Linux ARM64 home server, or a private cloud instance, with the AI model you choose. Parents set the limits. Nobody reads the chats.
 
 <p align="center">
   <a href="#get-marmalade">
@@ -28,7 +28,7 @@ Runs on your own computer or Raspberry Pi, with the AI model you choose. Parents
   </a>
 </p>
 
-`Docker or Node.js 20+ · Ollama (offline) or a Claude or OpenAI key · Free and open source (MIT) · Ages 6 to 16`
+`Docker or Node.js 22 · Ollama (offline) or a Claude or OpenAI key · Free and open source (MIT) · Ages 6 to 16`
 
 <p align="center">
   <a href="https://github.com/j-nilesh/marmalade/releases"><img src="https://img.shields.io/github/v/release/j-nilesh/marmalade?style=flat-square&color=2e7d52" alt="Latest Release"></a>
@@ -141,7 +141,7 @@ No streaks, no infinite feed, nothing built to keep them there one more minute.
 [![Marmalade heading: Your hardware. Your model. Your rules.](docs/assets/readme/heading-hardware.webp#gh-light-mode-only)](#your-hardware-your-model-your-rules)
 [![Marmalade heading: Your hardware. Your model. Your rules.](docs/assets/readme/heading-hardware-dark.webp#gh-dark-mode-only)](#your-hardware-your-model-your-rules)
 
-- **Runs at home.** A computer, a Raspberry Pi, or a private cloud instance you control.
+- **Runs at home.** A computer, a Linux ARM64 home server (Raspberry Pi 5 testing in progress — [issue #6](https://github.com/j-nilesh/marmalade/issues/6)), or a private cloud instance you control.
 - **Works offline.** With Ollama and a local model, nothing leaves the house.
 - **Your choice of model.** Ollama, Claude or OpenAI. Gemini is blocked in child workspaces because its API terms require users to be 18+ ([details](docs/PROVIDER_COMPLIANCE.md)).
 - **Personal details masked.** Emails, phone numbers, addresses, school and full names are masked before a prompt reaches a cloud provider. A safety net, not a guarantee.
@@ -158,9 +158,9 @@ No streaks, no infinite feed, nothing built to keep them there one more minute.
 
 | Automated Tests Passing | Outbound Network Requests in Demo Mode | Remote Scripts or Fonts Loaded | Supported Age Range |
 | :---: | :---: | :---: | :---: |
-| **139** | **0** | **0** | **6 to 16** |
+| **223** | **0** | **0** | **6 to 16** |
 
-Measured on commit `8a34289` in Demo Mode. Test results, not a guarantee. [Run the checks yourself](#run-the-checks-yourself).
+Measured on `2026-12-15` (base commit `91695ac`) in Demo Mode via `npm run readme:stats`. Test results, not a guarantee. [Run the checks yourself](#run-the-checks-yourself).
 
 ---
 
@@ -204,8 +204,8 @@ graph TD
 [![Marmalade heading: Next on the list, previewing the community roadmap.](docs/assets/readme/heading-roadmap.webp#gh-light-mode-only)](#next-on-the-list)
 [![Marmalade heading: Next on the list, previewing the community roadmap.](docs/assets/readme/heading-roadmap-dark.webp#gh-dark-mode-only)](#next-on-the-list)
 
-- **Quiet Hours:** Server-enforced time windows when child activities sleep (school hours, bedtime).
-- **Anti-Personification Guard:** An output filter outside the model preventing the AI from claiming sentience or pretending to be a real human friend (Kitegate-inspired).
+- **Optional external parent alerts:** Parent-configured email or webhook delivery for eligible critical safety indicators (off by default, never including transcripts, and suppressed on disclosures of abuse at home).
+- **Research domain allowlists:** Curated educational source lists in Field Guide that parents can inspect, customize, or disable.
 - **"This answer seems wrong":** An inline flag giving children agency to question AI mistakes and optionally share the exchange with their parent.
 - **Multi-child households:** Separate profiles, age calibrations, and allowances with sibling-proof privacy.
 
@@ -260,7 +260,17 @@ graph TD
 [![Marmalade heading: Get Marmalade, installation and quickstart options.](docs/assets/readme/heading-quickstart.webp#gh-light-mode-only)](#get-marmalade)
 [![Marmalade heading: Get Marmalade, installation and quickstart options.](docs/assets/readme/heading-quickstart-dark.webp#gh-dark-mode-only)](#get-marmalade)
 
-### Quickstart with Docker Compose
+<h3 id="try-demo-mode-in-2-minutes">Try a seeded local demo in one command</h3>
+
+On any machine with Docker installed (no `git clone`, no setup form, no API keys):
+
+```bash
+docker run --rm -p 127.0.0.1:4120:4120 -e MARMALADE_DEMO=true ghcr.io/j-nilesh/marmalade:latest
+```
+
+Open **`http://localhost:4120`** to land directly inside Juniper’s seeded Child Treehouse, with a one-click toggle to the Parent Dashboard and both demo logins printed in your terminal. The demo database is temporary and cleared when you stop the container. (Already cloned the repo? Run `./scripts/demo.sh` to start the demo and open your browser automatically.)
+
+### Quickstart for your family (Docker Compose)
 
 ```bash
 # 1. Clone the repository
@@ -276,13 +286,9 @@ docker compose up -d
 
 For existing installations, [preserve your encryption secret before upgrading](SELF_HOSTING.md#upgrading-an-existing-installation).
 
-Open **`http://localhost:4120`** in your browser.
+Open **`http://localhost:4120`** in your browser to create your parent and child logins. On Step 2 of setup, click **Detect local Ollama** to test and connect a local model in one click, or connect Claude or OpenAI.
 
-<h3 id="try-demo-mode-in-2-minutes">Try Demo Mode in 2 minutes</h3>
-
-1. **Initialize your household (60 seconds):** Open `http://localhost:4120` to set your parent password, your child's username, and your family's time zone. (If `SETUP_TOKEN` is configured on your server, enter it during setup).
-2. **Instant Demo Mode:** Marmalade starts automatically in **Demo Mode** with built-in sample responses for Ask, Research, Schoolwork, and Play. No API keys, credit cards, or external services are needed to explore.
-3. **Connect real AI when ready:** Visit Parent Settings (`/parent`) anytime to connect free offline Ollama or a commercial provider (Anthropic Claude or OpenAI).
+Not comfortable with Docker or Node? See the [Mac & 1-click Render install guide](https://marmaladefamily.org/install).
 
 <details>
 <summary><strong>Run from source with Node.js</strong></summary>
@@ -302,9 +308,9 @@ npm start
 <details>
 <summary><strong>One-click private cloud hosting</strong></summary>
 
+- **Render (1-click Blueprint)**: [Deploy on Render](https://render.com/deploy?repo=https://github.com/j-nilesh/marmalade) using [`render.yaml`](render.yaml) (auto-generates `SESSION_SECRET` and `SETUP_TOKEN` with a 1 GB persistent disk).
 - **Fly.io**: Follow the [Fly setup steps](SELF_HOSTING.md) to configure persistent storage and secrets.
-- **Render**: Connect your repo using [`render.yaml`](render.yaml) with persistent disks.
-- Full guide: See [SELF_HOSTING.md](SELF_HOSTING.md).
+- Full guide: See [SELF_HOSTING.md](SELF_HOSTING.md) or [marmaladefamily.org/install](https://marmaladefamily.org/install).
 </details>
 
 <details id="run-the-checks-yourself">

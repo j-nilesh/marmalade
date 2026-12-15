@@ -11,6 +11,98 @@ export interface OllamaProviderOptions {
   modelName?: string; // defaults to llama3.2 or mistral
 }
 
+export interface OllamaDetectionResult {
+  ok: boolean;
+  reachable: boolean;
+  baseUrl: string | null;
+  models: string[];
+  recommendedModel: string | null;
+  details: string;
+}
+
+const PREFERRED_MODEL_PREFIXES = ['llama3.2', 'llama3.1', 'llama3', 'qwen2.5', 'mistral'];
+
+function pickRecommendedOllamaModel(models: string[]): string | null {
+  if (models.length === 0) return null;
+  for (const prefix of PREFERRED_MODEL_PREFIXES) {
+    const match = models.find((m) => m.toLowerCase().startsWith(prefix));
+    if (match) return match;
+  }
+  return models[0] ?? null;
+}
+
+export async function detectLocalOllama(
+  preferredBaseUrl?: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<OllamaDetectionResult> {
+  const rawCandidates = [
+    preferredBaseUrl,
+    process.env.OLLAMA_BASE_URL,
+    'http://127.0.0.1:11434',
+    'http://host.docker.internal:11434',
+  ];
+  const candidates: string[] = [];
+  for (const candidate of rawCandidates) {
+    const trimmed = candidate?.trim().replace(/\/$/, '');
+    if (!trimmed || candidates.includes(trimmed)) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') continue;
+    } catch {
+      continue;
+    }
+    candidates.push(trimmed);
+  }
+
+  for (const baseUrl of candidates) {
+    try {
+      const res = await fetchImpl(`${baseUrl}/api/tags`, {
+        signal: AbortSignal.timeout(2500),
+      });
+      if (!res.ok) continue;
+      const data = (await res.json().catch(() => ({}))) as {
+        models?: Array<{ name?: string; model?: string }>;
+      };
+      const models = Array.isArray(data.models)
+        ? data.models
+            .map((m) => String(m.name || m.model || '').trim())
+            .filter(Boolean)
+        : [];
+      const recommendedModel = pickRecommendedOllamaModel(models);
+      if (models.length > 0) {
+        return {
+          ok: true,
+          reachable: true,
+          baseUrl,
+          models,
+          recommendedModel,
+          details: `Found Ollama at ${baseUrl} with ${models.length} installed ${models.length === 1 ? 'model' : 'models'}.`,
+        };
+      }
+      return {
+        ok: false,
+        reachable: true,
+        baseUrl,
+        models: [],
+        recommendedModel: null,
+        details: `Ollama is running at ${baseUrl}, but no models are installed yet. Run 'ollama pull llama3.2' and detect again.`,
+      };
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  return {
+    ok: false,
+    reachable: false,
+    baseUrl: null,
+    models: [],
+    recommendedModel: null,
+    details:
+      'No running Ollama server found on this machine. Start Ollama, choose Claude or OpenAI, or continue in Practice mode.',
+  };
+}
+
 export class OllamaModelProvider implements ModelProvider {
   readonly id = 'local_ollama' as const;
   readonly displayName = 'Local Model (Ollama)';
