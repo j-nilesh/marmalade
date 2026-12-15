@@ -88,6 +88,8 @@ Five rooms, each with a job and a natural end.
 | **Safety alerts, not transcripts.** | You see a category and a time, never the words. |
 | **Help comes first.** | Crisis messages show helplines right away (US/Canada 988, UK 111 / 0800 1111, India 14416 / 1098, International findahelpline.com), and parent alerts are held back for any disclosure of abuse or unsafe contact. |
 
+**Can Marmalade claim to be my child’s best friend?** The [Anti-Personification Guard](docs/THREAT_MODEL.md#anti-personification-guard) checks replies for claims like “I’m your best friend” and requests for secrecy. It can replace the reply with a reminder that Marmalade is an AI helper. The check runs automatically and does not by itself raise a parent alert. It focuses on English and can miss indirect wording.
+
 Why no transcript reader? [Read the design note in THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 ---

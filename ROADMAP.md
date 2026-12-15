@@ -5,39 +5,37 @@
 
 ---
 
-## Foundation: v1.2.0
+## Current release
 
-- **Zero-Transcript Architecture**: Daily allowances, session cooldowns, and spend limits with zero transcript browsing on the parent dashboard. *(Status: Shipped in v1.2.0)*
-- **Provider Compliance Gate**: Enforces vendor terms in code; blocks Google Gemini for minors while enabling Anthropic Claude, OpenAI, and local Ollama models with deployer condition checklists. *(Status: Shipped in v1.2.0)*
-- **Crisis Intervention & Abuse Disclosure Safeguard**: Immediate localized helpline support (US 988, UK 111, India 14416 / 1098, International) with domestic abuse disclosure suppression to protect children. *(Status: Shipped in v1.2.0)*
-- **Safety Net PII Filtering**: Pre-egress heuristic filter screening common patterns for names, phone numbers, addresses, emails, and schools before cloud dispatch. *(Status: Shipped in v1.2.0)*
-- **Self-Hosting Security**: In-memory transient sessions (15-minute idle expiration), non-root container security, encrypted API keys at rest (AES-256-GCM), and `noindex` headers. *(Status: Shipped in v1.2.0)*
+[**v1.3.0 — Anti-Personification Guard**](https://github.com/j-nilesh/marmalade/releases/tag/v1.3.0) shipped on 15 December 2026. The guard runs automatically in Ask, Research, Schoolwork and Play. Development is paused here.
 
----
+The server screens model replies before displaying them or adding them to activity history. It checks for claims of human identity or feelings, offers of friendship or romance, and requests for secrecy or exclusive trust. A guard intervention alone does not raise an alert about the child.
 
-## v1.2.1: Cleanup (In progress)
+The rules focus on English. Indirect wording can slip through, and quoted dialogue may trigger a replacement. See [coverage and limitations](docs/THREAT_MODEL.md#anti-personification-guard) and [example replies](tests/personification.test.ts). The design draws inspiration from [Kitegate](https://github.com/peter-manton/kitegate). Marmalade’s implementation and tests are original.
 
-- **Project Rename**: Finalize the transition to Marmalade across all documentation, deployment files, and code. Maintain silent backward-compatible fallback for existing family instances (`MARMALADE_PORT`, `MARMALADE_HOST`, `MARMALADE_DB_PATH` falling back to `SPROUT_*`; `marmalade.db` falling back to `sprout.db`; `marmalade_session` falling back to `sprout_session`; `X-Marmalade-CSRF` falling back to `X-Sprout-CSRF`). *(Status: In progress)*
-- **Honest README Claims**: Replaced "100% Private" with "Self-hosted" and "Offline with Ollama" (cloud AI prompts are redacted under provider terms); documented PII filtering as a safety net rather than a guarantee; clarified Trivia Arcade as finite 10-question rounds (`trivia_10`) with round scores; added live GitHub Actions CI badge; aligned India helpline numbers to `14416 / 1098`. *(Status: In progress)*
-- **Supported Age Range**: Standardized supported age range to **ages 6–16** everywhere (README, FAQ, CHANGELOG, and Study Nook mentor calibration). *(Status: In progress)*
-- **Screenshots & FAQ**: High-resolution screenshots captured in Demo Mode with mock data (Treehouse map with Ginger Cat, Question Room, Study Nook Socratic coach, and Parent Dashboard showing limits with zero transcript reader), accompanied by a search- and AI-friendly plain FAQ. *(Status: In progress)*
-- **Repository Hygiene**: Added `CITATION.cff`, GitHub issue templates (`story_or_trivia.md`, `safety_concern.md`), and starter contributor tasks. *(Status: In progress)*
+### Verification at release
 
----
-
-## v1.2.3: Quiet Hours and maintenance (Shipped)
-
-- Production secret setup and backup restoration fixes.
-- Quiet Hours with server enforcement, family time zones, overnight schedules and a sleeping Treehouse screen. Covers [#4](https://github.com/j-nilesh/marmalade/issues/4).
-
-## v1.3.0: Anti-Personification Guard (Shipped)
-
-The server screens model replies for claims of human identity, feelings, friendship, romance, secrecy and dependency. See [coverage and limitations](docs/THREAT_MODEL.md#anti-personification-guard). The design draws inspiration from [Kitegate](https://github.com/peter-manton/kitegate). Marmalade’s implementation and tests are original.
+- All 213 tests passed, including 66 new checks. The [verification workflow](https://github.com/j-nilesh/marmalade/actions/runs/49470609205) also checked TypeScript, the production build, documentation links and Compose settings.
+- The [container image](https://github.com/j-nilesh/marmalade/pkgs/container/marmalade) supports Linux on AMD64 and ARM64. Upgrading from v1.2.3 requires no new credentials or database migration.
+- The deployment passed health and database checks. The deployed guard replaced synthetic claims of being alive, being a best friend and sharing a secret. It allowed an ordinary astronomy answer. These checks used no family conversations or live AI requests.
 
 ## Next in v1.3
 
-1. **Out-of-Band Safety Alerts**: For critical safety categories (`self_harm`, `abuse_unsafe_contact`), notify parents immediately via email (using the parent's own SMTP credentials) or webhook. The payload contains category, timestamp, and mode only—**strictly zero transcript text**. Off by default, parent-configured, with no central Marmalade relay service (preserving the zero-telemetry promise). The domestic abuse-disclosure suppression rule applies to these out-of-band alerts as well. *(Status: Planned)*
-2. **Research Domain Allowlists**: Optional parent setting to prefer or restrict Field Guide results to chosen educational and scientific sources (e.g. Wikipedia, Britannica, Khan Academy, NASA, `.edu`, `.gov`). Ships with a curated default list that parents can inspect, modify, or disable. *(Status: Planned)*
+Both items are planned. Neither ships in v1.3.0.
+
+1. **Optional parent alerts outside the dashboard.** Start by testing when alerts must be suppressed, including disclosures of abuse at home. Then add parent-configured email or webhook delivery, off by default. For eligible critical events, send only category, timestamp and activity mode. Keep transcripts and identifying details out of notifications and use no central relay.
+2. **Research domain allowlists.** Let parents inspect and edit a starter list of educational sources in Field Guide, prefer or restrict results to those domains, or disable the list. Test domain matching and what children see when no eligible results remain.
+
+## Earlier releases
+
+| Release | What shipped |
+| --- | --- |
+| v1.2.3 | Quiet Hours with family time zones and overnight schedules, production secret checks and restore fixes. [Upgrade instructions](SELF_HOSTING.md#upgrading-an-existing-installation) |
+| v1.2.2 | Protected first-run setup, local-only Docker binding by default and clearer provider guidance. |
+| v1.2.1 | Marmalade rename, compatibility with existing Sprout installations, updated onboarding and screenshots. |
+| v1.2.0 | Activity limits, privacy-preserving parent controls, safety interventions, provider checks and self-hosting support. |
+
+See the [changelog](CHANGELOG.md) for version-by-version details.
 
 ---
 
