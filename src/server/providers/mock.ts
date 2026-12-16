@@ -469,8 +469,11 @@ export class MockModelProvider implements ModelProvider {
         };
       }
 
+      const cleanAskMsg = lastUserMsg
+        .replace(/<\/?student_question>/gi, '')
+        .trim();
       return {
-        content: `Here is a clear, bounded explanation for your question ("${lastUserMsg.slice(0, 80)}"): This is a demo example, so it does not answer your actual question. A parent can connect live AI in Settings.`,
+        content: `Here is a clear, bounded explanation for your question ("${cleanAskMsg.slice(0, 80)}"): This is a demo example, so it does not answer your actual question. A parent can connect live AI in Settings.`,
         tokenUsage: { promptTokens: 32, completionTokens: 54, totalTokens: 86 },
         estimatedCostCents: 0,
       };
